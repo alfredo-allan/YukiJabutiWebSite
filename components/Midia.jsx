@@ -1,3 +1,5 @@
+import { urlMidia } from "@/lib/midia";
+
 function tipoDaMidia(midia, tipo) {
   if (tipo === "video" || tipo?.startsWith("video/") || midia?.startsWith("data:video/")) return "video";
   return "imagem";
@@ -5,8 +7,9 @@ function tipoDaMidia(midia, tipo) {
 
 export default function Midia({ src, tipo, alt, className = "", controls = true }) {
   if (!src) return null;
+  const url = urlMidia(src);
   if (tipoDaMidia(src, tipo) === "video") {
-    return <video src={src} className={className} controls={controls} preload="metadata" playsInline aria-label={alt} />;
+    return <video src={url} className={className} controls={controls} preload="metadata" playsInline aria-label={alt} />;
   }
-  return <img src={src} alt={alt} className={className} />;
+  return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />;
 }

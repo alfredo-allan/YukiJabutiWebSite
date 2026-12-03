@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RotateCw, Pencil } from "lucide-react";
 import { gsap, useGSAP, semMovimento } from "@/lib/gsap";
 import { useJabuti } from "@/components/JabutiProvider";
+import { urlMidia } from "@/lib/midia";
 import PrecisaJabuti from "@/components/PrecisaJabuti";
 import SoEditora from "@/components/SoEditora";
 import FotoInput from "@/components/FotoInput";
@@ -75,7 +76,7 @@ function Carteirinha() {
             <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,200px)_1fr]">
               <div className="relative mx-auto w-48 sm:w-full">
               <div className="aspect-[4/5] overflow-hidden rounded-2xl border-[6px] border-casco bg-ceu">
-                {atual.foto ? <img src={atual.foto} alt={`Foto de ${atual.nome}`} className="h-full w-full object-cover" />
+                {atual.foto ? <img src={urlMidia(atual.foto)} alt={`Foto de ${atual.nome}`} className="h-full w-full object-cover" />
                   : <div className="grid h-full place-items-center"><Tortoise especie={atual.especie} id="cart" className="w-4/5" /></div>}
               </div>
                 <span className="carimbo absolute -bottom-3 -right-4 sm:-right-2 grid h-[78px] w-[78px] rotate-[-14deg] place-items-center rounded-full border-4 border-brasa bg-cartao/70 text-center text-[11px] font-extrabold leading-tight text-brasa">

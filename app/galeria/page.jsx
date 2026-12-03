@@ -26,6 +26,7 @@ function Galeria() {
   const [legendaEditada, setLegendaEditada] = useState("");
   const [salvandoLegenda, setSalvandoLegenda] = useState(false);
   const [apagandoId, setApagandoId] = useState(null);
+  const carregandoGaleria = atual.fotos === undefined;
   const fotos = atual.fotos || [];
 
   useEffect(() => {
@@ -158,7 +159,9 @@ function Galeria() {
         </form>
       </SoEditora>
 
-      {fotos.length === 0 ? (
+      {carregandoGaleria ? (
+        <p className="mt-10 rounded-blob bg-cartao p-8 text-center text-xl font-bold text-tinta/70" role="status" aria-live="polite">Buscando as lembranças… 🐢</p>
+      ) : fotos.length === 0 ? (
         <section className="mt-10 rounded-blob border-4 border-dashed border-terra/35 p-8 text-center">
           <Images className="mx-auto text-terra" size={54} />
           <h2 className="mt-3 text-2xl font-extrabold">A galeria ainda está vazia</h2>

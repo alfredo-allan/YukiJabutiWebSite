@@ -12,12 +12,16 @@ export default function JabutiProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
+  // A tela abre assim que os dados do jabuti chegam; a galeria carrega em segundo plano.
+  // (Esperar a galeria antes travava tudo em "Carregando o diário…".)
   const abrir = useCallback(async (id) => {
-    const [j, fotos] = await Promise.all([api.ver(id), api.fotos(id)]);
-    const completo = { ...j, fotos };
-    setAtual(completo);
+    const j = await api.ver(id);
+    setAtual((anterior) => ({ ...j, fotos: anterior?.id === id ? anterior.fotos : undefined }));
     try { localStorage.setItem(CHAVE, String(id)); } catch {}
-    return completo;
+    api.fotos(id)
+      .then((fotos) => setAtual((a) => (a?.id === id ? { ...a, fotos } : a)))
+      .catch(() => setAtual((a) => (a?.id === id ? { ...a, fotos: a.fotos ?? [] } : a)));
+    return j;
   }, []);
 
   const recarregar = useCallback(async (preferido) => {
@@ -62,7 +66,7 @@ export default function JabutiProvider({ children }) {
     jabutis, atual, carregando, erro, recarregar, editora, senhaCriada, entrar, criarSenha, sair,
     trocarSenha: comSessao(trocarSenha),
     selecionar: (id) => abrir(id).catch((e) => setErro(e.message)),
-    atualizar: comSessao(async (dados) => { const j = await api.editar(atual.id, dados); setAtual(j); recarregar(j.id); return j; }),
+    atualizar: comSessao(async (dados) => { const j = await api.editar(atual.id, dados); setAtual((a) => ({ ...j, fotos: a?.fotos })); recarregar(j.id); return j; }),
     registrar: comSessao(async (dados) => { const r = await api.registrar(atual.id, dados); await recarregar(atual.id); return r; }),
     apagarRegistro: comSessao(async (rid) => { await api.apagarRegistro(rid); await recarregar(atual.id); }),
     adicionarFoto: comSessao(async (dados) => { const r = await api.adicionarFoto(atual.id, dados); await recarregar(atual.id); return r; }),
