@@ -9,9 +9,10 @@ import FotoInput from "@/components/FotoInput";
 import { useConfirmacao, useAviso } from "@/components/Confirmacao";
 import { dataBR, hoje } from "@/lib/datas";
 import Midia from "@/components/Midia";
+import LoadingStatus from "@/components/LoadingStatus";
 
 function Galeria() {
-  const { atual, erro: erroProvider, editora, adicionarFotoComProgresso, editarFoto, apagarFoto } = useJabuti();
+  const { atual, erro: erroProvider, editora, adicionarFotoComProgresso, editarFoto, apagarFoto, recarregarFotos } = useJabuti();
   const confirmar = useConfirmacao();
   const avisar = useAviso();
   const [midia, setMidia] = useState(null);
@@ -26,7 +27,7 @@ function Galeria() {
   const [legendaEditada, setLegendaEditada] = useState("");
   const [salvandoLegenda, setSalvandoLegenda] = useState(false);
   const [apagandoId, setApagandoId] = useState(null);
-  const carregandoGaleria = atual.fotos === undefined;
+  const carregandoGaleria = atual.fotosCarregando ?? atual.fotos === undefined;
   const fotos = atual.fotos || [];
 
   useEffect(() => {
@@ -47,7 +48,7 @@ function Galeria() {
 
   async function enviar(e) {
     e.preventDefault();
-    if (!midia) return;
+    if (!midia || enviando) return;
     setEnviando(true);
     setProgresso(0);
     setCancelando(false);
@@ -128,7 +129,7 @@ function Galeria() {
       </div>
 
       <SoEditora aviso={`Só a tutora adiciona mídias de ${atual.nome}.`}>
-        <form onSubmit={enviar} className="mt-8 rounded-blob bg-cartao p-5">
+        <form onSubmit={enviar} aria-busy={enviando} className="mt-8 rounded-blob bg-cartao p-5">
           <h2 className="text-2xl font-extrabold">Guardar uma lembrança</h2>
           {midia ? (
             <div className="mt-4 flex flex-wrap items-start gap-4">
@@ -141,7 +142,7 @@ function Galeria() {
                   <input className="campo ml-auto max-w-[190px] text-base" type="date" value={data} max={hoje()} onChange={(e) => setData(e.target.value)} />
                 </label>
                 {enviando && (
-                  <div className="mt-4" aria-live="polite">
+                  <div className="mt-4" role="status" aria-live="polite">
                     <div className="mb-1 flex justify-between text-sm font-bold">
                       <span>{cancelando ? "Cancelando…" : progresso >= 100 ? "Salvando no servidor…" : "Enviando mídia…"}</span>
                       <span>{progresso}% enviado · {100 - progresso}% restante</span>
@@ -149,7 +150,7 @@ function Galeria() {
                     <div className="h-3 overflow-hidden rounded-full bg-tinta/15" role="progressbar" aria-valuenow={progresso} aria-valuemin="0" aria-valuemax="100">
                       <div className="h-full rounded-full bg-folha transition-[width]" style={{ width: `${progresso}%` }} />
                     </div>
-                    <button type="button" onClick={cancelarUpload} disabled={cancelando} className="botao-sec mt-3 min-h-10 w-full px-3 py-2 text-base">{cancelando ? "Cancelando…" : "Cancelar envio"}</button>
+                    <button type="button" onClick={cancelarUpload} disabled={cancelando} className="botao-sec mt-3 w-full px-3 py-2 text-base">{cancelando ? "Cancelando…" : "Cancelar envio"}</button>
                   </div>
                 )}
                 {!enviando && <button className="botao mt-4 w-full"><Upload size={23} /> Guardar na galeria</button>}
@@ -159,8 +160,15 @@ function Galeria() {
         </form>
       </SoEditora>
 
-      {carregandoGaleria ? (
-        <p className="mt-10 rounded-blob bg-cartao p-8 text-center text-xl font-bold text-tinta/70" role="status" aria-live="polite">Buscando as lembranças… 🐢</p>
+      {atual.erroFotos ? (
+        <section className="mt-10 rounded-blob bg-cartao p-8 text-center" role="alert">
+          <p className="text-xl font-bold">Não consegui carregar as lembranças agora.</p>
+          <button type="button" className="botao mt-4" onClick={recarregarFotos} disabled={carregandoGaleria} aria-busy={carregandoGaleria}>
+            Tentar de novo
+          </button>
+        </section>
+      ) : carregandoGaleria ? (
+        <LoadingStatus mensagem="Buscando as lembranças…" className="mt-10 rounded-blob bg-cartao" />
       ) : fotos.length === 0 ? (
         <section className="mt-10 rounded-blob border-4 border-dashed border-terra/35 p-8 text-center">
           <Images className="mx-auto text-terra" size={54} />
@@ -185,8 +193,8 @@ function Galeria() {
                   <div className="mt-auto grid h-[3.5rem] min-w-0 grid-cols-2 items-end gap-1.5 border-t-2 border-tinta/10 pt-2 sm:gap-2">
                     {editora && (
                       <>
-                      <button type="button" onClick={() => iniciarEdicao(f)} aria-label={`Editar ${f.legenda || "legenda"}`} className="flex min-w-0 min-h-10 items-center justify-center gap-1 rounded-xl border-2 border-folha/35 bg-fundo px-1 py-1.5 text-xs font-extrabold leading-none text-tinta shadow-[0_2px_0_rgb(var(--sombra-neutra)/0.22)] transition-colors hover:border-folha hover:bg-folha/15 focus-visible:border-folha disabled:opacity-50 sm:gap-1.5 sm:px-2 sm:text-sm"><Edit3 className="shrink-0" size={16} /> <span className="truncate">Editar</span></button>
-                      <button type="button" onClick={() => apagar(f)} disabled={apagandoId === f.id} aria-busy={apagandoId === f.id} aria-label={`Apagar ${f.legenda || "lembrança"}`} className="flex min-w-0 min-h-10 items-center justify-center gap-1 rounded-xl border-2 border-brasa/35 bg-fundo px-1 py-1.5 text-xs font-extrabold leading-none text-brasa shadow-[0_2px_0_rgb(var(--sombra-neutra)/0.22)] transition-colors hover:border-brasa hover:bg-brasa/15 focus-visible:border-brasa disabled:cursor-wait disabled:opacity-60 sm:gap-1.5 sm:px-2 sm:text-sm"><Trash2 className="shrink-0" size={16} /> <span className="truncate">{apagandoId === f.id ? "Apagando…" : "Apagar"}</span></button>
+                      <button type="button" onClick={() => iniciarEdicao(f)} aria-label={`Editar ${f.legenda || "legenda"}`} className="flex min-w-0 min-h-11 items-center justify-center gap-1 rounded-xl border-2 border-folha/35 bg-fundo px-1 py-1.5 text-xs font-extrabold leading-none text-tinta shadow-[0_2px_0_rgb(var(--sombra-neutra)/0.22)] transition-colors hover:border-folha hover:bg-folha/15 focus-visible:border-folha disabled:opacity-50 sm:gap-1.5 sm:px-2 sm:text-sm"><Edit3 className="shrink-0" size={16} /> <span className="truncate">Editar</span></button>
+                      <button type="button" onClick={() => apagar(f)} disabled={apagandoId === f.id} aria-busy={apagandoId === f.id} aria-label={`Apagar ${f.legenda || "lembrança"}`} className="flex min-w-0 min-h-11 items-center justify-center gap-1 rounded-xl border-2 border-brasa/35 bg-fundo px-1 py-1.5 text-xs font-extrabold leading-none text-brasa shadow-[0_2px_0_rgb(var(--sombra-neutra)/0.22)] transition-colors hover:border-brasa hover:bg-brasa/15 focus-visible:border-brasa disabled:cursor-wait disabled:opacity-60 sm:gap-1.5 sm:px-2 sm:text-sm"><Trash2 className="shrink-0" size={16} /> <span className="truncate">{apagandoId === f.id ? "Apagando…" : "Apagar"}</span></button>
                       </>
                     )}
                   </div>
@@ -200,7 +208,7 @@ function Galeria() {
         <div role="dialog" aria-modal="true" aria-label="Editar legenda"
           className="fixed inset-0 z-50 grid place-items-center bg-tinta/50 p-5 backdrop-blur-sm dark:bg-black/60"
           onClick={(e) => { if (e.target === e.currentTarget) cancelarEdicao(); }}>
-          <form onSubmit={salvarLegenda} className="w-full max-w-md rounded-blob border-4 border-casco/40 bg-cartao p-6 text-tinta shadow-2xl">
+          <form onSubmit={salvarLegenda} aria-busy={salvandoLegenda} className="w-full max-w-md rounded-blob border-4 border-casco/40 bg-cartao p-6 text-tinta shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-extrabold">Editar legenda</h2>
@@ -208,13 +216,16 @@ function Galeria() {
               </div>
               <button type="button" onClick={cancelarEdicao} aria-label="Cancelar edição" className="rounded-full p-2 text-tinta/60 hover:bg-tinta/10"><X /></button>
             </div>
+            <fieldset disabled={salvandoLegenda} className="min-w-0">
             <label className="rotulo mt-5">Descrição
               <textarea className="campo mt-2" rows={3} maxLength={200} value={legendaEditada} onChange={(e) => setLegendaEditada(e.target.value)} autoFocus placeholder="Escreva uma legenda para esta lembrança" />
             </label>
+            {salvandoLegenda && <p role="status" aria-live="polite" className="mt-3 font-bold">Salvando a legenda…</p>}
             <div className="mt-5 flex gap-3">
               <button type="button" onClick={cancelarEdicao} className="botao-sec flex-1" disabled={salvandoLegenda}>Cancelar</button>
               <button type="submit" className="botao flex-1" disabled={salvandoLegenda}>{salvandoLegenda ? "Salvando…" : "Salvar"}</button>
             </div>
+            </fieldset>
           </form>
         </div>
       )}

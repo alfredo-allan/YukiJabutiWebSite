@@ -32,6 +32,7 @@ function Carteirinha() {
   const raiz = useRef(null);
   const [verso, setVerso] = useState(false);
   const [erro, setErro] = useState("");
+  const [mensagem, setMensagem] = useState("");
   const e = especie(atual.especie);
 
   const { contextSafe } = useGSAP(() => {
@@ -49,9 +50,10 @@ function Carteirinha() {
   });
 
   const novaFoto = contextSafe(async (foto) => {
-    setErro("");
+    setErro(""); setMensagem("");
     try {
       await atualizar({ foto });
+      setMensagem("Foto da carteirinha atualizada!");
       festa(["📸", "⭐", "🌺"]);
       if (!semMovimento()) gsap.fromTo(".brilho", { xPercent: -150 }, { xPercent: 420, duration: 0.9 });
     } catch (er) { setErro(er.message); }
@@ -119,10 +121,11 @@ function Carteirinha() {
       </div>
 
       {erro && <p role="alert" className="mt-4 font-bold text-brasa">{erro}</p>}
+      {mensagem && <p role="status" aria-live="polite" className="mt-4 rounded-2xl bg-folha p-3 font-bold text-white">{mensagem}</p>}
       <div className="mt-8 flex flex-wrap gap-3">
         <button className="botao-sec" onClick={virar}><RotateCw /> Virar</button>
         <SoEditora aviso={false}>
-          <FotoInput aoEscolher={novaFoto} somenteFoto texto={atual.foto ? "Atualizar foto" : "Colocar foto"} />
+          <FotoInput aoEscolher={novaFoto} somenteFoto ocupadoTexto="Salvando a foto…" texto={atual.foto ? "Atualizar foto" : "Colocar foto"} />
           <Link href="/ajustes" className="botao-sec"><Pencil /> Editar dados</Link>
         </SoEditora>
       </div>

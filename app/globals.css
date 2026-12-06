@@ -22,13 +22,13 @@
   --tinta: 236 240 214;
   --folha: 128 200 90;
   --casco: 240 186 74;
-  --terra: 200 146 102;
+  --terra: 232 112 62;
   --ceu: 36 66 86;
   --cartao: 29 54 39;
   --brasa: 245 112 82;
   --agua: 110 190 235;
-  --sombra-acao: 200 146 102;
-  --sombra-neutra: 240 186 74;
+  --sombra-acao: 184 58 38;
+  --sombra-neutra: 226 112 58;
   color-scheme: dark;
 }
 
@@ -37,9 +37,9 @@ body { @apply bg-fundo text-tinta font-sans antialiased; }
 
 @layer components {
   .botao {
-    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-folha px-6 py-3 text-lg font-bold text-white
+    @apply inline-flex min-h-[52px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-folha px-4 py-3 text-base font-bold text-white
            shadow-[0_5px_0_rgb(var(--sombra-acao)/0.75)] transition-transform active:translate-y-1 active:shadow-[0_1px_0_rgb(var(--sombra-acao)/0.75)]
-           disabled:opacity-50;
+           disabled:cursor-wait disabled:opacity-60 sm:px-6 sm:text-lg;
   }
   .botao-sec {
     @apply botao bg-cartao text-tinta shadow-[0_5px_0_rgb(var(--sombra-neutra)/0.2)];

@@ -23,7 +23,7 @@ export default function Sidebar({ aberto, fechar, botaoRef }) {
   const tl = useRef(null);
   const rota = usePathname();
   const { tema, alternar } = useTema();
-  const { jabutis, atual, selecionar, editora, sair } = useJabuti() || {};
+  const { jabutis, atual, selecionar, selecionandoId, editora, sair } = useJabuti() || {};
 
   useGSAP(() => {
     tl.current = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
@@ -79,9 +79,9 @@ export default function Sidebar({ aberto, fechar, botaoRef }) {
         {jabutis?.length > 1 && (
           <div className="menu-item mt-4 flex gap-2 overflow-x-auto pb-1">
             {jabutis.map((j) => (
-              <button key={j.id} onClick={() => selecionar(j.id)}
+              <button key={j.id} onClick={() => selecionar(j.id)} disabled={!!selecionandoId} aria-busy={selecionandoId === j.id}
                 className={`flex shrink-0 items-center gap-2 rounded-full border-4 py-1 pl-1 pr-3 font-bold ${j.id === atual?.id ? "border-casco" : "border-transparent bg-cartao"}`}>
-                <Avatar jabuti={j} tamanho="h-8 w-8" /> {j.nome}
+                <Avatar jabuti={j} tamanho="h-8 w-8" /> {selecionandoId === j.id ? "Carregando…" : j.nome}
               </button>
             ))}
           </div>

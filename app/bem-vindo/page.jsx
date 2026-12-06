@@ -11,6 +11,7 @@ import EspecieEscolha from "@/components/EspecieEscolha";
 import FotoInput from "@/components/FotoInput";
 import SoEditora from "@/components/SoEditora";
 import Tortoise from "@/components/Tortoise";
+import LoadingStatus from "@/components/LoadingStatus";
 
 function Passos() {
   const novo = useSearchParams().get("novo") === "1";
@@ -39,6 +40,7 @@ function Passos() {
   });
 
   async function criar() {
+    if (salvando) return;
     setSalvando(true); setErro("");
     try {
       const j = await criarJabuti(dados);
@@ -54,7 +56,8 @@ function Passos() {
         {[0, 1, 2].map((i) => <span key={i} className={`h-3 flex-1 rounded-full ${i <= passo ? "bg-casco" : "bg-cartao"}`} />)}
       </div>
 
-      <div className="passo">
+      <div className="passo" aria-busy={salvando}>
+        <fieldset disabled={salvando} className="min-w-0">
         {passo === 0 && (
           <>
             <Tortoise especie={dados.especie} id="bv" className="mx-auto w-48" />
@@ -89,15 +92,17 @@ function Passos() {
             <FotoInput className="mt-6 text-center" aoEscolher={(f) => set("foto", f)} somenteFoto texto={dados.foto ? "Trocar foto" : "Tirar ou escolher foto"} />
           </>
         )}
+        </fieldset>
       </div>
 
       {erro && <p role="alert" className="mt-4 rounded-2xl bg-brasa/15 p-3 text-lg font-bold text-brasa">{erro}</p>}
+      {salvando && <p role="status" aria-live="polite" className="mt-4 text-center font-bold">Criando a carteirinha…</p>}
 
       <div className="mt-10 flex justify-between gap-3">
-        {passo > 0 ? <button className="botao-sec" onClick={() => ir(passo - 1)}><ArrowLeft /> Voltar</button> : <span />}
+        {passo > 0 ? <button type="button" className="botao-sec" onClick={() => ir(passo - 1)} disabled={salvando}><ArrowLeft /> Voltar</button> : <span />}
         {passo < 2
-          ? <button className="botao" onClick={() => ir(passo + 1)}>Continuar <ArrowRight /></button>
-          : <button className="botao bg-brasa" onClick={criar} disabled={salvando}><Sparkles /> {salvando ? "Criando…" : "Criar carteirinha"}</button>}
+          ? <button type="button" className="botao" onClick={() => ir(passo + 1)} disabled={salvando}>Continuar <ArrowRight /></button>
+          : <button type="button" className="botao bg-brasa" onClick={criar} disabled={salvando} aria-busy={salvando}><Sparkles /> {salvando ? "Criando…" : "Criar carteirinha"}</button>}
       </div>
     </main>
   );
@@ -105,7 +110,7 @@ function Passos() {
 
 export default function BemVindo() {
   return (
-    <Suspense>
+    <Suspense fallback={<LoadingStatus mensagem="Abrindo o cadastro…" />}>
       <SoEditora aviso={false}><Passos /></SoEditora>
       <main className="mx-auto max-w-3xl px-5 py-8"><SoEditora aviso="Só a tutora pode cadastrar um jabuti." apenasAviso /></main>
     </Suspense>

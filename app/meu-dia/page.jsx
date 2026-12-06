@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Salad, Droplets, Sun, Trash2, Save, Check, X } from "lucide-react";
+import { Salad, Droplets, Sun, Trash2, Save, Check, X, LoaderCircle } from "lucide-react";
 import { gsap, useGSAP, semMovimento } from "@/lib/gsap";
 import { useJabuti } from "@/components/JabutiProvider";
 import PrecisaJabuti from "@/components/PrecisaJabuti";
@@ -34,6 +34,7 @@ function MeuDia() {
   const [msg, setMsg] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [apagandoRegistro, setApagandoRegistro] = useState(null);
 
   // últimos 7 dias: quais têm anotação
   const datas = new Set(atual.registros.map((r) => r.data));
@@ -56,6 +57,15 @@ function MeuDia() {
     setForm((f) => ({ ...f, [k]: !f[k] }));
     if (!semMovimento()) gsap.fromTo(el.querySelector(".ico"), { scale: 0.6, rotate: -20 }, { scale: 1, rotate: 0, duration: 0.5, ease: "back.out(3)" });
   });
+
+  async function apagarDia(id) {
+    if (apagandoRegistro) return;
+    if (!await confirmar({ titulo: "Apagar este dia?", texto: "O recado e as tarefas desse dia vão sumir.", textoConfirmar: "Apagar", textoCancelar: "Manter" })) return;
+    setApagandoRegistro(id);
+    try { await apagarRegistro(id); }
+    catch (er) { avisar({ titulo: "Não consegui apagar", texto: er.message }); }
+    finally { setApagandoRegistro(null); }
+  }
 
   const salvar = contextSafe(async (e) => {
     e.preventDefault();
@@ -134,7 +144,7 @@ function MeuDia() {
           {form.foto ? (
             <div className="mt-3 flex items-start gap-3">
               <Midia src={form.foto} tipo={form.foto_tipo} alt="Prévia da mídia do dia" className="h-28 w-28 rounded-2xl border-4 border-casco object-cover" />
-              <button type="button" onClick={() => setForm({ ...form, foto: null, foto_tipo: null })} className="botao-sec min-h-11 px-4 py-2 text-base"><X size={20} /> Tirar mídia</button>
+              <button type="button" onClick={() => setForm({ ...form, foto: null, foto_tipo: null })} className="botao-sec px-4 py-2 text-base"><X size={20} /> Tirar mídia</button>
             </div>
           ) : <FotoInput className="mt-3" aoEscolher={(midia) => setForm((f) => ({ ...f, foto: midia.src, foto_tipo: midia.tipo }))} texto="Adicionar foto ou vídeo do dia" />}
         </div>
@@ -151,6 +161,7 @@ function MeuDia() {
 
       <section className="mt-12">
         <h2 className="text-3xl font-extrabold">Últimos dias</h2>
+        {apagandoRegistro && <p role="status" aria-live="polite" className="mt-3 font-bold">Apagando esse dia do diário…</p>}
         {atual.registros.length === 0 && <p className="mt-3 text-xl">Nada anotado ainda. Que tal começar hoje?</p>}
         <ul className="mt-4 space-y-3">
           {[...atual.registros].reverse().slice(0, 14).map((r) => (
@@ -165,11 +176,10 @@ function MeuDia() {
                 {r.foto && <Midia src={r.foto} tipo={r.foto_tipo} alt={`Mídia de ${atual.nome} em ${dataBR(r.data)}`} className="mt-3 h-32 w-32 rounded-2xl border-4 border-casco object-cover" />}
               </div>
               {editora && (
-                <button onClick={async () => {
-                  if (!await confirmar({ titulo: "Apagar este dia?", texto: "O recado e as tarefas desse dia vão sumir.", textoConfirmar: "Apagar", textoCancelar: "Manter" })) return;
-                  try { await apagarRegistro(r.id); } catch (er) { avisar({ titulo: "Não consegui apagar", texto: er.message }); }
-                }} aria-label="Apagar este dia" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-tinta/50 hover:bg-brasa/15 hover:text-brasa">
-                  <Trash2 />
+                <button onClick={() => apagarDia(r.id)} disabled={!!apagandoRegistro} aria-busy={apagandoRegistro === r.id}
+                  aria-label={apagandoRegistro === r.id ? "Apagando este dia" : "Apagar este dia"}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-tinta/50 hover:bg-brasa/15 hover:text-brasa disabled:cursor-wait disabled:opacity-50">
+                  {apagandoRegistro === r.id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Trash2 />}
                 </button>
               )}
             </li>

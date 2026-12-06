@@ -21,6 +21,7 @@ function Crescimento() {
   const [form, setForm] = useState({ peso_g: "", comprimento_cm: "", data: hoje() });
   const [msg, setMsg] = useState("");
   const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
   const [ajuda, setAjuda] = useState(false);
 
   const medidas = atual.registros.filter((r) => r.peso_g != null || r.comprimento_cm != null);
@@ -35,8 +36,9 @@ function Crescimento() {
 
   async function salvar(e) {
     e.preventDefault();
+    if (salvando) return;
     if (!form.peso_g && !form.comprimento_cm) return setErro("Escreva o peso, o tamanho ou os dois.");
-    setErro("");
+    setErro(""); setMsg(""); setSalvando(true);
     const antes = { p: atual.peso_atual_g, t: atual.tamanho_atual_cm };
     try {
       await registrar(form);
@@ -47,6 +49,7 @@ function Crescimento() {
       setForm({ peso_g: "", comprimento_cm: "", data: hoje() });
       festa(["📏", "⚖️", "⭐", "🍃"]);
     } catch (er) { setErro(er.message); }
+    finally { setSalvando(false); }
   }
 
   return (
@@ -76,7 +79,8 @@ function Crescimento() {
       </div>
 
       <SoEditora aviso="Só a tutora guarda novas medidas.">
-      <form onSubmit={salvar} className="mt-8 rounded-blob border-4 border-folha/25 p-5 sm:p-6">
+      <form onSubmit={salvar} aria-busy={salvando} className="mt-8 rounded-blob border-4 border-folha/25 p-5 sm:p-6">
+        <fieldset disabled={salvando} className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-3xl font-extrabold">Medir agora</h2>
           <button type="button" onClick={() => setAjuda(!ajuda)} aria-expanded={ajuda} className="flex items-center gap-2 rounded-full bg-cartao px-4 py-2 text-lg font-bold"><Info size={22} /> Como medir?</button>
@@ -102,8 +106,10 @@ function Crescimento() {
           </div>
         </div>
         {erro && <p role="alert" className="mt-3 font-bold text-brasa">{erro}</p>}
-        <button className="botao mt-5 w-full text-xl"><Save /> Guardar medida</button>
-        {msg && <p className="mt-4 rounded-2xl bg-folha p-4 text-center text-xl font-extrabold text-white" aria-live="polite">{msg}</p>}
+        {salvando && <p role="status" aria-live="polite" className="mt-4 text-center font-bold">Guardando a medida…</p>}
+        <button className="botao mt-5 w-full" disabled={salvando} aria-busy={salvando}><Save /> {salvando ? "Guardando…" : "Guardar medida"}</button>
+        </fieldset>
+        {msg && <p role="status" className="mt-4 rounded-2xl bg-folha p-4 text-center text-lg font-extrabold text-white">{msg}</p>}
       </form>
       </SoEditora>
 
