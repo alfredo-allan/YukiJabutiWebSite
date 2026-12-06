@@ -139,21 +139,23 @@ function MeuDia() {
           <textarea className="campo mt-2" rows={2} maxLength={300} value={form.observacao} onChange={(e) => setForm({ ...form, observacao: e.target.value })} placeholder="Hoje ela comeu flor de hibisco!" />
         </label>
 
-        <div className="mt-8">
+        <div className="mt-8 w-full">
           <p className="rotulo">Mídia do dia <span className="font-semibold text-tinta/55">(opcional)</span></p>
           {form.foto ? (
             <div className="mt-3 flex items-start gap-3">
               <Midia src={form.foto} tipo={form.foto_tipo} alt="Prévia da mídia do dia" className="h-28 w-28 rounded-2xl border-4 border-casco object-cover" />
               <button type="button" onClick={() => setForm({ ...form, foto: null, foto_tipo: null })} className="botao-sec px-4 py-2 text-base"><X size={20} /> Tirar mídia</button>
             </div>
-          ) : <FotoInput className="mt-3" aoEscolher={(midia) => setForm((f) => ({ ...f, foto: midia.src, foto_tipo: midia.tipo }))} texto="Adicionar foto ou vídeo do dia" />}
+          ) : <FotoInput className="mt-3 w-full" larguraCompleta aoEscolher={(midia) => setForm((f) => ({ ...f, foto: midia.src, foto_tipo: midia.tipo }))} texto="Adicionar foto ou vídeo do dia" />}
         </div>
 
         {erro && <p role="alert" className="mt-4 rounded-2xl bg-brasa/15 p-3 font-bold text-brasa">{erro}</p>}
         {salvando && <p role="status" aria-live="polite" className="mt-4 rounded-2xl bg-casco/20 p-3 text-center font-bold">Salvando o dia… só um instante!</p>}
-        <button className="botao mt-6 w-full rounded-[20px] text-base sm:text-lg" disabled={salvando} aria-busy={salvando}>
-          <Save size={24} /> {salvando ? "Salvando…" : "Salvar o dia"}
-        </button>
+        <div className="mt-6 w-full">
+          <button className="botao-acao" disabled={salvando} aria-busy={salvando}>
+            <Save size={24} /> {salvando ? "Salvando…" : "Salvar o dia"}
+          </button>
+        </div>
         </fieldset>
       </form>
       </SoEditora>

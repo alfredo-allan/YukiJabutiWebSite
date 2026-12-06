@@ -41,6 +41,9 @@ body { @apply bg-fundo text-tinta font-sans antialiased; }
            shadow-[0_5px_0_rgb(var(--sombra-acao)/0.75)] transition-transform active:translate-y-1 active:shadow-[0_1px_0_rgb(var(--sombra-acao)/0.75)]
            disabled:cursor-wait disabled:opacity-60 sm:px-6 sm:text-lg;
   }
+  .botao-acao {
+    @apply botao w-full rounded-[20px];
+  }
   .botao-sec {
     @apply botao bg-cartao text-tinta shadow-[0_5px_0_rgb(var(--sombra-neutra)/0.2)];
   }
