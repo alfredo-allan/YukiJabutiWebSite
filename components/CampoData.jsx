@@ -39,16 +39,16 @@ export default function CampoData({ valor = "", aoMudar, max, anosAtras = 60 }) 
   }
 
   return (
-    <div className="mt-2 grid grid-cols-[1fr_1.5fr_1.1fr] gap-2">
-      <select aria-label="Dia" className={seletor} value={p.d ? String(Number(p.d)) : ""} onChange={(e) => mudar("d", e.target.value ? String(e.target.value).padStart(2, "0") : "")}>
+    <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.1fr)] gap-2">
+      <select aria-label="Dia" className={`${seletor} min-w-0 w-full`} value={p.d ? String(Number(p.d)) : ""} onChange={(e) => mudar("d", e.target.value ? String(e.target.value).padStart(2, "0") : "")}>
         <option value="">Dia</option>
         {dias.map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
-      <select aria-label="Mês" className={seletor} value={p.m ? String(Number(p.m)) : ""} onChange={(e) => mudar("m", e.target.value ? String(e.target.value).padStart(2, "0") : "")}>
+      <select aria-label="Mês" className={`${seletor} min-w-0 w-full`} value={p.m ? String(Number(p.m)) : ""} onChange={(e) => mudar("m", e.target.value ? String(e.target.value).padStart(2, "0") : "")}>
         <option value="">Mês</option>
         {MESES.map((nome, i) => <option key={nome} value={i + 1}>{nome}</option>)}
       </select>
-      <select aria-label="Ano" className={seletor} value={p.a} onChange={(e) => mudar("a", e.target.value)}>
+      <select aria-label="Ano" className={`${seletor} min-w-0 w-full`} value={p.a} onChange={(e) => mudar("a", e.target.value)}>
         <option value="">Ano</option>
         {anos.map((n) => <option key={n} value={n}>{n}</option>)}
       </select>

@@ -127,7 +127,7 @@ function Ajustes() {
           <p className="mt-2 text-base text-tinta/65">Em filhotes é difícil saber; o veterinário ajuda quando ele crescer.</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div>
             <p className="rotulo">Nascimento</p>
             <CampoData valor={f.nascimento} max={hoje()} aoMudar={(v) => set("nascimento", v)} />
@@ -136,7 +136,7 @@ function Ajustes() {
             <p className="rotulo">Chegou em casa</p>
             <CampoData valor={f.chegada} max={hoje()} aoMudar={(v) => set("chegada", v)} />
           </div>
-          <label className="rotulo">Microchip<input className="campo mt-2" value={f.microchip} onChange={(e) => set("microchip", e.target.value)} maxLength={40} placeholder="Número" /></label>
+          <label className="rotulo min-w-0 sm:col-span-2">Microchip<input className="campo mt-2" value={f.microchip} onChange={(e) => set("microchip", e.target.value)} maxLength={40} placeholder="Número" /></label>
         </div>
 
         {erro && <p role="alert" className="font-bold text-brasa">{erro}</p>}
