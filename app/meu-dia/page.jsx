@@ -236,7 +236,7 @@ function MeuDia() {
           </div>
         )}
         <div className="mt-6 w-full">
-          <button className="botao-acao" disabled={salvando} aria-busy={salvando}>
+          <button className="botao-acao justify-start text-left" disabled={salvando} aria-busy={salvando}>
             <Save size={24} /> {salvando ? progressoEnvio?.etapa === "processando" ? "Salvando no servidor…" : progressoEnvio ? "Enviando…" : "Salvando…" : "Salvar o dia"}
           </button>
         </div>
