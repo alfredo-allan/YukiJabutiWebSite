@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Salad, Droplets, Sun, Trash2, Save, Check, X, LoaderCircle } from "lucide-react";
+import { Salad, Droplets, Sun, Trash2, Save, Check, X, LoaderCircle, Upload, Ban } from "lucide-react";
 import { gsap, useGSAP, semMovimento } from "@/lib/gsap";
 import { useJabuti } from "@/components/JabutiProvider";
 import PrecisaJabuti from "@/components/PrecisaJabuti";
@@ -25,16 +25,31 @@ function saudacao() {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
+function megabytes(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function tempoRestante(segundos) {
+  if (segundos < 1) return "menos de 1 s restante";
+  if (segundos < 60) return `cerca de ${Math.ceil(segundos)} s restantes`;
+  const minutos = Math.ceil(segundos / 60);
+  return `cerca de ${minutos} min restantes`;
+}
+
 function MeuDia() {
-  const { atual, registrar, apagarRegistro, editora } = useJabuti();
+  const { atual, registrar, registrarComProgresso, apagarRegistro, editora } = useJabuti();
   const confirmar = useConfirmacao();
   const avisar = useAviso();
   const raiz = useRef(null);
   const [form, setForm] = useState(VAZIO);
   const [msg, setMsg] = useState("");
+  const [msgEmoji, setMsgEmoji] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [progressoEnvio, setProgressoEnvio] = useState(null);
   const [apagandoRegistro, setApagandoRegistro] = useState(null);
+  const cancelamentoUpload = useRef(null);
+  const inicioUpload = useRef(0);
 
   // últimos 7 dias: quais têm anotação
   const datas = new Set(atual.registros.map((r) => r.data));
@@ -73,19 +88,56 @@ function MeuDia() {
     setErro("");
     setMsg("");
     setSalvando(true);
+    const dados = { ...form, data: hoje() };
+    const temMidia = Boolean(dados.foto);
+    if (temMidia) {
+      inicioUpload.current = performance.now();
+      cancelamentoUpload.current = new AbortController();
+      setProgressoEnvio({ etapa: "enviando", loaded: 0, total: null, percentual: null, velocidade: null, restante: null });
+    } else {
+      setProgressoEnvio(null);
+    }
     try {
-      await registrar({ ...form, data: hoje() });
+      if (temMidia) {
+        await registrarComProgresso(dados, {
+          signal: cancelamentoUpload.current.signal,
+          onUploadProgress: ({ loaded, total }) => {
+            const decorrido = (performance.now() - inicioUpload.current) / 1000;
+            const velocidade = decorrido > 0 ? loaded / decorrido : null;
+            const percentual = total ? Math.min(100, Math.round((loaded / total) * 100)) : null;
+            setProgressoEnvio({ etapa: "enviando", loaded, total, percentual, velocidade, restante: total && velocidade ? (total - loaded) / velocidade : null });
+          },
+          onUploadComplete: () => setProgressoEnvio((anterior) => anterior && ({
+            ...anterior,
+            etapa: "processando",
+            loaded: anterior.total ?? anterior.loaded,
+            percentual: anterior.total ? 100 : null,
+            restante: null,
+          })),
+        });
+      } else {
+        await registrar(dados);
+      }
       const feitas = TAREFAS.filter((t) => form[t.k]).length;
-      setMsg(feitas === 3 ? `Dia perfeito! ${atual.nome} está super bem cuidado 🌟` : `Dia de ${atual.nome} anotado no diário! 📒`);
+      setMsg(feitas === 3 ? `Dia perfeito! ${atual.nome} está super bem cuidado` : `Dia de ${atual.nome} anotado no diário!`);
+      setMsgEmoji(feitas === 3 ? "🌟" : "📒");
       setForm(VAZIO);
       festa();
       if (!semMovimento()) gsap.fromTo(".dia-jabuti", { y: 0 }, { y: -26, duration: 0.22, yoyo: true, repeat: 3 });
     } catch (er) {
-      setErro(er.message);
+      setErro(er.message === "Upload cancelado."
+        ? "O envio foi cancelado. Se o dia não aparecer na lista, tente salvar novamente."
+        : er.message);
     } finally {
+      cancelamentoUpload.current = null;
+      setProgressoEnvio(null);
       setSalvando(false);
     }
   });
+
+  function cancelarEnvio() {
+    if (progressoEnvio?.etapa === "enviando") cancelamentoUpload.current?.abort();
+  }
 
   return (
     <main ref={raiz} className="mx-auto max-w-3xl px-5 py-8">
@@ -112,7 +164,7 @@ function MeuDia() {
       </section>
 
       <SoEditora aviso={`Só a tutora anota o dia de ${atual.nome}.`}>
-      <form onSubmit={salvar} className="mt-8">
+      <form onSubmit={salvar} aria-busy={salvando} className="mt-8">
         <fieldset disabled={salvando} className="min-w-0">
         <div className="grid grid-cols-3 gap-3">
           {TAREFAS.map(({ k, Icone, titulo, cor }) => (
@@ -150,16 +202,58 @@ function MeuDia() {
         </div>
 
         {erro && <p role="alert" className="mt-4 rounded-2xl bg-brasa/15 p-3 font-bold text-brasa">{erro}</p>}
-        {salvando && <p role="status" aria-live="polite" className="mt-4 rounded-2xl bg-casco/20 p-3 text-center font-bold">Salvando o dia… só um instante!</p>}
+        {salvando && (
+          <div className="mt-4 rounded-2xl bg-casco/20 p-3 text-center font-bold">
+            {progressoEnvio?.etapa === "enviando" ? (
+              <>
+                <p className="flex items-center justify-center gap-2" role="status" aria-live="polite"><Upload size={20} aria-hidden="true" /> Enviando a mídia para o servidor…</p>
+                {progressoEnvio.percentual !== null ? (
+                  <>
+                    <p className="mt-2 text-sm" aria-live="off">
+                      {progressoEnvio.percentual}% enviado · {100 - progressoEnvio.percentual}% restante
+                    </p>
+                    <p className="text-sm" aria-live="off">
+                      {megabytes(progressoEnvio.loaded)} de {megabytes(progressoEnvio.total)}
+                      {progressoEnvio.velocidade > 0 && ` · ${(progressoEnvio.velocidade / (1024 * 1024)).toFixed(2)} MB/s`}
+                      {progressoEnvio.restante !== null && ` · ${tempoRestante(progressoEnvio.restante)}`}
+                    </p>
+                    <div className="mt-2 h-3 overflow-hidden rounded-full bg-tinta/15" role="progressbar"
+                      aria-label="Progresso do envio da mídia" aria-valuenow={progressoEnvio.percentual}
+                      aria-valuemin="0" aria-valuemax="100"
+                      aria-valuetext={`${progressoEnvio.percentual}% enviado; ${megabytes(progressoEnvio.loaded)} de ${megabytes(progressoEnvio.total)}`}>
+                      <div className="h-full rounded-full bg-folha transition-[width]" style={{ width: `${progressoEnvio.percentual}%` }} />
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm">O navegador está enviando a mídia. Ainda não foi possível calcular o tempo restante.</p>
+                )}
+              </>
+            ) : progressoEnvio?.etapa === "processando" ? (
+              <p className="flex items-center justify-center gap-2" role="status" aria-live="polite"><LoaderCircle className="animate-spin" size={20} aria-hidden="true" /> Mídia enviada! Salvando o dia no servidor…</p>
+            ) : (
+              <p className="flex items-center justify-center gap-2" role="status" aria-live="polite"><LoaderCircle className="animate-spin" size={20} aria-hidden="true" /> Salvando o dia… só um instante!</p>
+            )}
+          </div>
+        )}
         <div className="mt-6 w-full">
           <button className="botao-acao" disabled={salvando} aria-busy={salvando}>
-            <Save size={24} /> {salvando ? "Salvando…" : "Salvar o dia"}
+            <Save size={24} /> {salvando ? progressoEnvio?.etapa === "processando" ? "Salvando no servidor…" : progressoEnvio ? "Enviando…" : "Salvando…" : "Salvar o dia"}
           </button>
         </div>
         </fieldset>
+        {progressoEnvio?.etapa === "enviando" && (
+          <button type="button" onClick={cancelarEnvio} className="botao-sec mt-3 w-full" aria-label="Cancelar envio da mídia">
+            <Ban size={20} aria-hidden="true" /> Cancelar envio
+          </button>
+        )}
       </form>
       </SoEditora>
-      {msg && <p className="mt-6 rounded-blob bg-folha p-5 text-center text-2xl font-extrabold text-white" aria-live="polite">{msg}</p>}
+      {msg && (
+        <p className="mt-6 flex items-center justify-center gap-2 rounded-blob bg-folha p-5 text-left text-2xl font-extrabold text-white" aria-live="polite">
+          <span className="shrink-0" aria-hidden="true">{msgEmoji}</span>
+          <span className="min-w-0">{msg}</span>
+        </p>
+      )}
 
       <section className="mt-12">
         <h2 className="text-3xl font-extrabold">Últimos dias</h2>

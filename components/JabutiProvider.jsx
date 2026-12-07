@@ -117,6 +117,7 @@ export default function JabutiProvider({ children }) {
       return j;
     }),
     registrar: comSessao(async (dados) => { const r = await api.registrar(atual.id, dados); await recarregar(atual.id); return r; }),
+    registrarComProgresso: comSessao(async (dados, opcoes) => { const r = await api.registrarComProgresso(atual.id, dados, opcoes); await recarregar(atual.id); return r; }),
     apagarRegistro: comSessao(async (rid) => { await api.apagarRegistro(rid); await recarregar(atual.id); }),
     adicionarFoto: comSessao(async (dados) => { const r = await api.adicionarFoto(atual.id, dados); await recarregar(atual.id); return r; }),
     adicionarFotoComProgresso: comSessao(async (dados, opcoes) => { const r = await api.adicionarFotoComProgresso(atual.id, dados, opcoes); await recarregar(atual.id); return r; }),
